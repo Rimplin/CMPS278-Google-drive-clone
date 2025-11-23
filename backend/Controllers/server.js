@@ -8,9 +8,9 @@ import User from '../Models/User.js';
 import jwt from "jsonwebtoken";
 import fileActionsRouter from './router.js';
 import authRequired from '../Helpers/authRequired.js';
-import File from '../Models/File.js'
+import File from '../Models/File.js';
 
-dotenv.config();
+dotenv.config({ path: '../.env' });
 
 const app = express();
 /* Debugging middleware.
