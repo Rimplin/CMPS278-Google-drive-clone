@@ -3,8 +3,56 @@ import express from 'express';
 import mongoose from 'mongoose';
 import authRequired from '../Helpers/authRequired.js';
 import File from '../Models/File.js';
+import User from '../Models/User.js';
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
+import jwt from "jsonwebtoken";
+// optionally for sending emails: import nodemailer from 'nodemailer';
 
 const router = express.Router();
+
+// POST /api/reset-password
+router.post('/reset-password', async (req, res) => {
+    try {
+      const { email, newPassword } = req.body;
+  
+      if (!email || !newPassword) {
+        return res.status(400).json({ error: 'Email and new password are required' });
+      }
+  
+      // Find the user
+      const user = await User.findOne({ email }).exec();
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+  
+      // Hash the new password
+      const hash = await bcrypt.hash(newPassword, 10);
+  
+      // Save the new password
+      user.passwordHash = hash;
+      await user.save();
+    
+      // Generate a new JWT
+    const token = jwt.sign(
+        { sub: user._id.toString(), email: user.email, name: user.name },
+        "jwt-test-secret",
+        { expiresIn: '1h' }
+      );
+  
+      res.json({
+        message: 'Password updated successfully',
+        token,
+        user: { id: user._id.toString(), email: user.email, name: user.name }
+      });
+  
+      //res.json({ message: 'Password updated successfully' });
+  
+    } catch (err) {
+      console.error('Reset password error:', err);
+      res.status(500).json({ error: 'Server error' });
+    }
+  });
 
 // Create a new file or folder (metadata only)
 router.post('/files', authRequired, async (req, res, next) => {
